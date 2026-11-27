@@ -1,8 +1,10 @@
 import os
 import re
 
-CITATION = re.compile(r"([\w\-.]+\.pdf)\s*,\s*p\.\s*(\d+)", re.IGNORECASE)
-
+CITATION = re.compile(
+    r"([\w\-.]+\.pdf)\s*,\s*pp?\.\s*(\d+)(?:\s*[-\u2010-\u2015]\s*(\d+))?",
+    re.IGNORECASE,
+)
 
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 os.environ.setdefault("OMP_NUM_THREADS", "1")
@@ -45,13 +47,15 @@ def format_context(results):
 
 
 def cited_pages(answer):
-    """Extrait les paires (fichier, page) citées par le LLM dans sa réponse."""
-    return {(f.lower(), int(p)) for f, p in CITATION.findall(answer)}
-
-
-def cited_pages(answer):
-    """Extrait les paires (fichier, page) citées par le LLM dans sa réponse."""
-    return {(f.lower(), int(p)) for f, p in CITATION.findall(answer)}
+    """Extrait les paires (fichier, page) citées, y compris les plages 'p. 14-15'."""
+    pages = set()
+    for f, start, end in CITATION.findall(answer):
+        first = int(start)
+        last = int(end) if end else first
+        if first <= last <= first + 20:  # garde-fou contre les plages absurdes
+            for p in range(first, last + 1):
+                pages.add((f.lower(), p))
+    return pages
 
 
 def answer_question(store, llm, question, k=5, min_score=MIN_SCORE):
