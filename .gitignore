@@ -4,3 +4,5 @@ __pycache__/
 *.pyc
 data/*.pdf
 faiss_index/
+resultats_phase6.txt
+faiss_index_app/
